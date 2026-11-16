@@ -1,0 +1,109 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Bi-level metaheuristics (CODBA / CEMBA / NE-CEMBA) for gene-panel + decision-tree
+# search on single-cell RNA.  Everything the study does is controlled from here.
+# `python run_study.py --fast` applies the `fast:` block on top of these.
+# ─────────────────────────────────────────────────────────────────────────────
+
+seed: 42
+out_dir: outputs
+
+# --- Data -------------------------------------------------------------------
+data:
+  name: pancreas               # pancreas | synthetic (offline, used by tests and --synthetic)
+  dir: data/pancreas
+  url: https://ndownloader.figshare.com/files/24539828   # scIB human pancreas, 16,382 cells
+  file: human_pancreas_norm_complexBatch.h5ad
+  label_key: celltype
+  tech_key: tech
+  # Technologies are split by role. The test technologies are never used for any decision.
+  train_techs: [inDrop1, inDrop2, inDrop3, celseq2, fluidigmc1]
+  val_techs:   [inDrop4, smartseq2]
+  test_techs:  [celseq, smarter]
+  n_genes: 2000                # candidate genes: highly variable genes found on TRAINING technologies only
+  n_bins: 16                   # each gene is cut into 16 levels: bin 0 = not expressed, 1..15 = quantiles
+  min_cells_per_class: 20      # a cell type needs this many training cells to be kept
+  subsample_cells: null        # null = all cells
+
+# --- The bi-level problem ---------------------------------------------------
+problem:
+  depth: 6                     # tree depth D: 2^D - 1 = 63 internal nodes, 64 leaves
+  panel_min: 4
+  panel_max: 48                # upper-level cap on the gene panel
+  lambda_panel: 0.05           # upper objective = validation error + lambda * panel_size / panel_max
+  min_eval_cells: 10           # val/test errors only score cell types with at least this many cells there
+  beta_nodes: 0.02             # lower objective = training error  + beta * used_splits / total_splits
+  init_filter_bias: 0.5        # share of each starting panel drawn from the top ANOVA-F genes (same for every method)
+  init_filter_top: 300
+
+# --- Budget (identical for every method) -------------------------------------
+budget:
+  fe: null                     # tree evaluations per run; null = set by calibration from --hours
+  cart_fe_cost: null           # cost of growing one greedy tree, in tree evaluations; null = measured
+  max_minutes_per_run: null
+  mem_gb: 6.0                  # GPU memory the engine may use for one batch
+
+seeds: 10
+# CEMBA-reach is a control for NE-CEMBA: its local search skips nodes no cell reaches, but
+# does not use node risk. NE-CEMBA-noLS / -noFB switch off one of NE-CEMBA's two links.
+# GA-single-FB = GA-single + NE-CEMBA's panel-feedback link only (no lower-level search).
+methods: [GA-single, GA-single-FB, Nested, CODBA, CEMBA, CEMBA-reach, NE-CEMBA, NE-CEMBA-noLS, NE-CEMBA-noFB]
+
+# --- Upper level (shared GA settings) ---------------------------------------
+upper:
+  pop: 32
+  crossover_rate: 0.9
+  remove_rate: 1.5             # expected number of genes dropped per mutation
+  add_max: 2                   # up to this many genes added per mutation
+
+# --- Lower level --------------------------------------------------------------
+lower:
+  n_cart: 4                    # greedy trees grown per upper solution to seed the lower population
+  cart_q: 0.5                  # randomised greedy trees look at this share of the panel at each node
+  pm_node: 0.03                # per-node mutation probability inside the lower GA
+  seed_pm: 0.15                # mutation used to fill the rest of the population from the seeds
+  regrow_frac: 0.0             # share of new trees made by "regrow" (change a node, greedily regrow below it).
+                               # Off: in a pilot it cost ~40 FE per move and every method did better without it.
+
+nested:  {pop: 24, gens: 20}
+codba:   {subpops: 4, sub_size: 6, gens: 10, coevo_gens: 6}
+cemba:   {islands: 4, lower_pop: 8, ls_rounds: 12, migrate_every: 5, migrants: 2}
+ne:
+  gamma_gap: 1.0               # link 1: weight of the node transfer gap in the local-search node choice
+  refresh: 4                   # link 1: recompute node risks every this many local-search rounds
+  rho: 0.2                     # link 2: learning rate of the per-gene credit
+  eta: 0.7                     # link 2: share of gene additions drawn from credit (rest uniform)
+
+# --- Baselines and final panel scoring ---------------------------------------
+baselines:
+  filters: [Variance, ANOVA, MutualInfo]
+  k_values: [12, 24, 48]
+  classifiers: [RF, kNN, XGB]
+
+markers:                       # textbook pancreas marker genes, used only to annotate results
+  alpha: [GCG, TTR, IRX2]
+  beta: [INS, IAPP, MAFA]
+  delta: [SST, HHEX]
+  gamma: [PPY]
+  epsilon: [GHRL]
+  acinar: [PRSS1, CPA1, CTRB1, REG1A]
+  ductal: [KRT19, SOX9, CFTR]
+  endothelial: [PECAM1, VWF, PLVAP]
+  activated_stellate: [COL1A1, PDGFRB, SPARC]
+  quiescent_stellate: [RGS5]
+  macrophage: [CD68, SDS]
+  mast: [TPSAB1, CPA3]
+  schwann: [SOX10, CDH19]
+  t_cell: [CD3D, TRAC]
+
+# --- --fast overrides (laptop / smoke test) -----------------------------------
+fast:
+  out_dir: outputs_fast
+  data: {n_genes: 400, subsample_cells: 4000}
+  problem: {depth: 4, panel_max: 24}
+  budget: {fe: 20000, cart_fe_cost: 30, mem_gb: 1.0}
+  seeds: 2
+  upper: {pop: 16}
+  nested: {pop: 12, gens: 6}
+  codba: {subpops: 3, sub_size: 4, gens: 4, coevo_gens: 2}
+  cemba: {islands: 2, lower_pop: 6, ls_rounds: 6, migrate_every: 3, migrants: 1}
+  baselines: {k_values: [12, 24]}

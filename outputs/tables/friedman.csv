@@ -1,0 +1,3 @@
+metric,friedman_p,CEMBA,CEMBA-reach,CODBA,GA-single,GA-single-FB,NE-CEMBA,NE-CEMBA-noFB,NE-CEMBA-noLS,Nested
+F,0.007929612772779539,6.2,6.2,3.6,3.1,3.6,5.6,6.6,6.1,4.0
+err_test,0.00824868104855977,5.7,6.0,4.3,4.8,3.1,5.9,6.8,5.7,2.7

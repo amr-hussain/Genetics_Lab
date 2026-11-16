@@ -1,0 +1,24 @@
+{
+ "fe": 16672066.0,
+ "cart_fe_cost": 41.8,
+ "max_minutes_per_run": 10.2,
+ "mem_gb": 6.0,
+ "calibration": {
+  "device": "cuda:0",
+  "evals_per_s": 44722.00606016431,
+  "carts_per_s": 1068.8584078711788,
+  "cart_fe_cost": 41.84090776741526
+ },
+ "pilot_fe_per_s": {
+  "GA-single": 40862.9084238438,
+  "GA-single-FB": 40862.9084238438,
+  "Nested": 44120.13003633511,
+  "CODBA": 44280.03516448989,
+  "CEMBA": 41447.607471275565,
+  "CEMBA-reach": 41793.610621624204,
+  "NE-CEMBA": 41004.20239222262,
+  "NE-CEMBA-noLS": 40973.48600608849,
+  "NE-CEMBA-noFB": 41293.60070706108
+ },
+ "seconds_per_run": 408.0
+}

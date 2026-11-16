@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data (downloaded by src/data.py; ~300 MB) and processed caches
+data/
+
+# Large or temporary study outputs: per-run results and checkpoints stay on the GPU machine
+outputs/runs/
+*.ckpt
+*.ckpt.tmp
+outputs_*/
+pilot_*/
+
+# Logs (the study's own progress log is kept)
+*.log
+!outputs/progress.log
+
+# Session notes and editor files
+HANDOFF.md
+.vscode/
+.idea/
+.DS_Store
